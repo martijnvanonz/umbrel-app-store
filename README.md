@@ -52,6 +52,32 @@ Settings are saved to the app's persistent storage and take effect within one po
 Your NUT server must accept network queries. Test from any machine:
 `printf 'GET VAR ups ups.status\nLOGOUT\n' | nc <nut-host> 3493`
 
+---
+
+## Newt
+
+Runs [Newt](https://github.com/fosrl/newt), the tunnel client of [Pangolin](https://github.com/fosrl/pangolin), on your Umbrel. Newt opens an outbound WireGuard tunnel to your Pangolin server, so you can publish apps on your home network without opening a port on your router. Newt only makes outgoing connections.
+
+### How it works
+
+- One container: a small Python server (PID 1, stdlib only) runs the official `newt` binary as a child process. The binary is copied from the `fosrl/newt` image, pinned by digest (Newt 1.22.2). Bridge networking, no published port; the settings page is reached through Umbrel's login (`app_proxy`) only.
+- Newt is restarted with backoff (2 s, doubling, capped at 60 s) if it exits, and stopped cleanly on shutdown. After startup the container drops root (uid 10001).
+- Status comes from Newt's health file: Not configured, Connecting, Connected or Error (plus Stopped). The page shows uptime of the current connection, reconnect count and the last 50 log lines (the secret is redacted). A dashboard widget shows status, uptime, reconnects and Newt version.
+
+### Configuration
+
+Open the app, no environment variables, no terminal:
+
+| Field | Meaning |
+|---|---|
+| Pangolin address | The `https://` address of your Pangolin server |
+| Newt ID | Shown by Pangolin when you create a site |
+| Newt secret | Shown by Pangolin once. Stored on your Umbrel (file mode 0600), never sent back to the browser. Leave empty on later saves to keep it. |
+
+In Pangolin, targets of the site must use the **Umbrel LAN IP**, not `127.0.0.1` (Newt runs in its own container).
+
+The image is built by `.github/workflows/docker-publish-newt.yml` (`ghcr.io/martijnvanonz/umbrel-newt`). After the first CI run, put the printed digest in `mvo-newt/docker-compose.yml`.
+
 ## License
 
 MIT
