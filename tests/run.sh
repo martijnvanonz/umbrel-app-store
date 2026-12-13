@@ -209,6 +209,9 @@ CODE="$(curl -s -o /dev/null -w '%{http_code}' -X POST -d "_csrf=$TOKEN&NUT_HOST
 CODE="$(curl -s -o /dev/null -w '%{http_code}' -X POST -d "_csrf=$TOKEN&NUT_HOST=nas.local&SHUTDOWN_AFTER_SECONDS=12x" "http://127.0.0.1:$SPORT/save")"
 [ "$CODE" = 200 ] && grep -q '^SHUTDOWN_AFTER_SECONDS=120$' "$SSTATE/config.env" && ok "invalid SHUTDOWN_AFTER_SECONDS rejected" || bad "invalid value: $CODE"
 
+echo "== newt app (tests/newt.sh)"
+bash "$HERE/newt.sh" || bad "newt.sh reported failures"
+
 echo
 echo "RESULT: $PASS passed, $FAIL failed"
 [ "$FAIL" = 0 ]
