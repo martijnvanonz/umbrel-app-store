@@ -7,7 +7,7 @@ services:
       APP_PORT: 8721
 
   newt:
-    # Prebuilt multi-arch image (see .github/workflows/docker-publish.yml).
+    # Prebuilt multi-arch image (see .github/workflows/docker-publish-newt.yml).
     # umbrelOS does not build from source — it only pulls this image.
     # TODO(human): after the first CI run, replace the placeholder below with the
     # digest printed by the workflow ("Print image digest" step), in the form

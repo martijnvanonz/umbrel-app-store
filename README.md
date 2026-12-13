@@ -60,9 +60,9 @@ Runs [Newt](https://github.com/fosrl/newt), the tunnel client of [Pangolin](http
 
 ### How it works
 
-- One container: a small Python server (PID 1, stdlib only) runs the official `newt` binary as a child process. The binary is copied from the `fosrl/newt` image, pinned by digest (Newt 1.22.2). Bridge networking, no published port; the settings page is reached through Umbrel's login (`app_proxy`) only.
+- One container: a small Python server (PID 1, stdlib only) runs `pangolin-cli up site` as a child process. This is the official Pangolin CLI, which has Newt built in and replaces the standalone `newt` binary (Newt's own README says Newt is being phased out). The binary is copied from the `fosrl/pangolin-cli` image, pinned by digest (CLI 0.24.3). Bridge networking, no published port; the settings page is reached through Umbrel's login (`app_proxy`) only.
 - Newt is restarted with backoff (2 s, doubling, capped at 60 s) if it exits, and stopped cleanly on shutdown. After startup the container drops root (uid 10001).
-- Status comes from Newt's health file: Not configured, Connecting, Connected or Error (plus Stopped). The page shows uptime of the current connection, reconnect count and the last 50 log lines (the secret is redacted). A dashboard widget shows status, uptime, reconnects and Newt version.
+- Status comes from Newt's health file: Not configured, Connecting, Connected or Error (plus Stopped). The page shows uptime of the current connection, reconnect count and the last 50 log lines (the secret is redacted). A dashboard widget shows status, uptime, reconnects and the Pangolin CLI version.
 
 ### Configuration
 

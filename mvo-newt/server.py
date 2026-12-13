@@ -39,7 +39,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 APP_VERSION = "0.1.0"   # keep in sync with umbrel-app.yml / docker-compose.yml / workflow
 STATE_DIR = os.environ.get("STATE_DIR", "/state")
 CONFIG = os.path.join(STATE_DIR, "config.json")
-NEWT_BIN = os.environ.get("NEWT_BIN", "/usr/local/bin/newt")
+NEWT_BIN = os.environ.get("NEWT_BIN", "/usr/local/bin/pangolin-cli")
+NEWT_ARGS = ["up", "site"]   # Newt is built into the Pangolin CLI; same env vars as standalone newt
 HEALTH_FILE = os.environ.get("HEALTH_FILE", "/tmp/newt/health")
 NEWT_CONFIG_FILE = os.path.join(os.path.dirname(HEALTH_FILE), "newt-config.json")   # scratch copy kept by newt itself
 PORT = int(os.environ.get("PORT", "8721"))
@@ -169,11 +170,12 @@ class Supervisor:
 
     def detect_version(self):
         try:
-            out = subprocess.run([NEWT_BIN, "--version"], capture_output=True, timeout=10,
+            out = subprocess.run([NEWT_BIN, "version"], capture_output=True, timeout=10,
                                  env=self._env_base()).stdout.decode("utf-8", "replace")
-            m = re.search(r"(\d+\.\d+\.\d+\S*)", out)
-            if m:
-                self.version = m.group(1)
+            # the CLI may print a banner first; the version is the last x.y.z in the output
+            found = re.findall(r"(\d+\.\d+\.\d+[0-9A-Za-z.+-]*)", out)
+            if found:
+                self.version = found[-1]
         except (OSError, subprocess.SubprocessError):
             pass
 
@@ -243,7 +245,7 @@ class Supervisor:
 
             self._remove_health()
             try:
-                proc = subprocess.Popen([NEWT_BIN], env=self._child_env(cfg), stdin=subprocess.DEVNULL,
+                proc = subprocess.Popen([NEWT_BIN] + NEWT_ARGS, env=self._child_env(cfg), stdin=subprocess.DEVNULL,
                                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             except OSError as e:
                 self._set("error", "Could not start newt: %s" % e.strerror)
@@ -253,7 +255,7 @@ class Supervisor:
                 continue
             self.proc = proc
             started = now()
-            self.log("started newt (pid %d)" % proc.pid, own=True)
+            self.log("started pangolin-cli up site (pid %d)" % proc.pid, own=True)
             self._set("connecting")
             threading.Thread(target=self._reader, args=(proc,), daemon=True).start()
 
@@ -358,7 +360,7 @@ def widget_payload():
         {"title": "Status", "text": LABELS.get(s["state"], s["state"]), "subtext": ""},
         {"title": "Uptime", "text": fmt_uptime(s["uptime"]), "subtext": ""},
         {"title": "Reconnects", "text": str(s["reconnects"]), "subtext": ""},
-        {"title": "Newt version", "text": s["version"], "subtext": ""}]}
+        {"title": "Pangolin CLI", "text": s["version"], "subtext": ""}]}
 
 
 # ------------------------------------------------------------------------------ page
@@ -491,14 +493,14 @@ def page(errors=None, form=None, saved=False):
 <div class="stats">
 <div class="stat"><div class="v" id="uptime">%(uptime)s</div><div class="l">Connected for</div></div>
 <div class="stat"><div class="v" id="reconnects">%(reconnects)s</div><div class="l">Reconnects</div></div>
-<div class="stat"><div class="v" id="version">%(version)s</div><div class="l">Newt version</div></div></div></div>
+<div class="stat"><div class="v" id="version">%(version)s</div><div class="l">Pangolin CLI</div></div></div></div>
 %(intro)s
 <div class="card"><h2>Settings</h2>%(notes)s
 <form class="set" method="post" action="/save"><input type="hidden" name="_csrf" value="%(csrf)s">
 %(f_endpoint)s%(f_id)s%(f_secret)s
 <div class="actions"><button class="btn primary" type="submit">Save and restart</button></div></form></div>
 <div class="card"><h2>Log</h2><pre id="logs" aria-live="off">%(logs)s</pre></div>
-<p class="foot">Newt %(version)s &middot; app %(app)s &middot; the secret is stored on this Umbrel and is never shown again</p>
+<p class="foot">Pangolin CLI %(version)s &middot; app %(app)s &middot; the secret is stored on this Umbrel and is never shown again</p>
 </div><script>%(js)s</script></body></html>""" % {
         "css": CSS, "icon": ICON, "js": JS, "csrf": CSRF_TOKEN,
         "state": esc(s["state"]), "label": esc(s["label"]), "detail": esc(s["detail"]),
