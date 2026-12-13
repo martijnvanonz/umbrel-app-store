@@ -9,11 +9,9 @@ services:
   newt:
     # Prebuilt multi-arch image (see .github/workflows/docker-publish-newt.yml).
     # umbrelOS does not build from source — it only pulls this image.
-    # TODO(human): after the first CI run, replace the placeholder below with the
-    # digest printed by the workflow ("Print image digest" step), in the form
-    # ghcr.io/martijnvanonz/umbrel-newt:0.1.0@sha256:<digest>. Do not publish the app
-    # before this is done: the all-zero digest cannot be pulled.
-    image: ghcr.io/martijnvanonz/umbrel-newt:0.1.0@sha256:0000000000000000000000000000000000000000000000000000000000000000
+    # Pinned by @sha256 (multi-arch index digest) to the reviewed build: CI run
+    # 49106939828 from commit 258f9f7 (Pangolin CLI 0.24.3).
+    image: ghcr.io/martijnvanonz/umbrel-newt:0.1.0@sha256:ad66fcc50c02ec794a907f2df51c7949509721c571068a508331a7efa5ab6f90
     restart: on-failure
     # Bridge networking (default). Newt only makes outbound connections; no port is
     # published, the settings page is reached through app_proxy (Umbrel login) only.
